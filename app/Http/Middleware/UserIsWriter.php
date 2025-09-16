@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -19,6 +20,11 @@ class UserIsWriter
         if(Auth::user() && Auth::user()->is_writer){
             return $next($request);
         }
+        Log::channel('security')->warning('Accesso negato da host non autorizzato', [
+            'ip' => $request->ip(),
+            'user_id' => Auth::check() ? Auth::user()->id : 'guest',
+            'url' => $request->fullUrl(),
+        ]);
         return redirect(route('homepage'))->with('alert', 'Not Authorized');
     }
 }

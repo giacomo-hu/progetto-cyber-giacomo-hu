@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 class UserIsAdmin
@@ -16,9 +17,19 @@ class UserIsAdmin
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if(Auth::user() && Auth::user()->is_admin){
+        // Controlla se l'utente è autenticato e amministratore
+        if (Auth::check() && Auth::user()->is_admin) {
             return $next($request);
         }
+
+        // Logga l'accesso negato
+        Log::channel('security')->warning('Accesso negato da host non autorizzato', [
+            'ip' => $request->ip(),
+            'user_id' => Auth::check() ? Auth::user()->id : 'guest',
+            'url' => $request->fullUrl(),
+        ]);
+
+        // Reindirizza alla homepage con un messaggio di errore
         return redirect(route('homepage'))->with('alert', 'Not Authorized');
     }
 }
