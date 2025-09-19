@@ -4,13 +4,14 @@ namespace App\Services;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\RequestException;
+use Illuminate\Support\Facades\Auth;
 
 class HttpService
 {
     protected $client;
-    protected $allowedDomains = ['internal.finance','newsapi.org'];
+    protected $allowedDomains = ['internal.finance', 'newsapi.org'];
     protected $allowedProtocols = ['http', 'https'];
-    protected $refererHeader; // Intestazione Referer
+    protected $refererHeader;
 
     public function __construct()
     {
@@ -23,16 +24,21 @@ class HttpService
         $parsedUrl = parse_url($url);
 
         // Validate protocol
-        if (!in_array($parsedUrl['scheme'], $this->allowedProtocols)) {
+        if (!in_array($parsedUrl['scheme'] ?? '', $this->allowedProtocols)) {
             return 'Protocol not allowed';
         }
-       
+
         // Validate domain
         if (!isset($parsedUrl['host']) || !in_array($parsedUrl['host'], $this->allowedDomains)) {
             return 'Domain not allowed';
         }
 
-        // Aggiungi l'intestazione Referer per le richieste al server locale
+        // Protezione contro SSRF: blocca accesso a domini interni per utenti non admin
+        if ($parsedUrl['host'] === 'internal.finance' && !Auth::user()?->is_admin) {
+            return 'Access denied: insufficient privileges';
+        }
+
+        // Aggiungi intestazione Referer
         $options['headers'] = ['Referer' => $this->refererHeader];
 
         try {
